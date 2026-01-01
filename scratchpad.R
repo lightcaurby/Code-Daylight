@@ -20,6 +20,8 @@ df.pi.rect <- df.extracted.for.batch %>%
 	extract2( "df.pi.rect" )
 df.fit <- df.extracted.for.batch %>%
 	extract2( "df.fit" )
+delta <- df.pi.rect$xmax - df.fit$time + 1500
+
 
 # Parameters
 mu <- df.params$led.loc        # Expected lifetime
@@ -93,7 +95,7 @@ str( km_fit )
 ### Draw the usual sigmoid plot from the samples
 ################################################
 
-df.extracted.for.batch <- result$data$batch_predictions[[1]]
+df.extracted.for.batch <- result$data$batch_predictions[[11]]
 df.params <- df.extracted.for.batch %>%
 	extract2( "df.params" )
 df.pi.segment <- df.extracted.for.batch %>%
@@ -102,6 +104,11 @@ df.pi.rect <- df.extracted.for.batch %>%
 	extract2( "df.pi.rect" )
 df.fit <- df.extracted.for.batch %>%
 	extract2( "df.fit" )
+df.batch <- df.extracted.for.batch %>%
+	extract2( "df.batch" )
+df.nrow <- df.extracted.for.batch %>%
+	extract2( "df.nrow" )
+
 
 
 xs <- sort( round( rlogis( df.params$led.max, location=df.params$led.loc, scale=df.params$led.sca ), 0), decreasing=T )
@@ -144,7 +151,10 @@ batchcode <- function( df, group )
 	sd_corrected <- sqrt(sum((pt - mtbf)^2) / (length(pt) - 1))
 	ret <- c( sd_corrected / mtbf )
 	names( ret ) <- group
-	ret
+	if( ret != 0 & is.infinite( ret ) == FALSE )
+		ret
+	else
+		NA
 }
 
 groups <- result$data$replacements %>%
@@ -156,7 +166,19 @@ keys <- result$data$replacements %>%
 	pull( EräID ) %>%
 	as.character()
 
-map2( groups, keys, batchcode )
+bc <- map2( groups, keys, batchcode )
+bc <- unlist( bc )
+bc <- bc[ is.na( bc ) == FALSE ]
+df.bc <- data.frame( erä = factor( names( bc), levels = keys ), sd = bc ) %>%
+		mutate( erä =  fct_relevel(erä, sort( levels( erä) ) ) ) %>%
+		arrange( erä )
+df.bc
+
+
+
+
+
+batches <- result$data$batches
 
 #########################################
 ### Distribution fitting

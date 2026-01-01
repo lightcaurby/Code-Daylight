@@ -73,6 +73,7 @@ batch_lifetimes_predictions <- function(
 	{
 		df.fit <- data.frame(
 			EräID = eräid,
+			location = w.all$Huoneisto,
 			time = w.all$PimeätTunnit,
 			sigma = plogis( w.all$PimeätTunnit, location=df.params$led.loc, scale=df.params$led.sca ) * df.params$led.max,
 			tyyppi = w.all$Tyyppi,

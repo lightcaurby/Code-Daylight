@@ -24,7 +24,9 @@ run <- function( input, ... )
 			dusk.seconds = as.numeric( dusk ) * 2,
 			daylight.hours = daylight.seconds / 60 / 60,
 			dusk.hours = dusk.seconds / 60 / 60,
-			nondark.hours = daylight.hours + ( 0.8 * dusk.hours ),
+			nondark.hours = daylight.hours + 
+				( 0.25 * dusk.hours ) + # evening dusk
+				( 0.75 * dusk.hours ), # morning dusk
 			dark.hours = 24 - nondark.hours
 		)
 	

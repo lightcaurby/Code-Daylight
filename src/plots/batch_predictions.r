@@ -6,6 +6,7 @@ import( "magrittr" )
 import( "dplyr" )
 import( "purrr" )
 import( "lubridate" )
+import( "ggrepel" )
 
 export( "run" )
 
@@ -67,17 +68,21 @@ batch.lifetimes.predictions.plot <- function( df.extracted.for.batch )
 	
 	df.fit <- df.extracted.for.batch %>%
 		extract2( "df.fit" )
+
 	
 	#xs <- sort( round( rlogis( df.params$led.max, location=df.params$led.loc, scale=df.params$led.sca ), 0), decreasing=T )
 	samples <- seq(0, df.params$led.max, length.out = df.params$led.max)
 	ys <- plogis( samples, location=df.params$led.loc, scale=df.params$led.sca ) * df.params$led.max
 	df.log <- data.frame( x=samples,	y=ys )
 	
-	y.breaks = c( 0, 0.1, seq( 0.25, 0.75, by=0.25 ), 0.9, 1.0) * df.params$led.max
-	y.labels = format( sort( y.breaks / df.params$led.max, decreasing=F), nsmall=2, small.mark=",") 
+	y.breaks <- c( 0, 0.1, seq( 0.25, 0.75, by=0.25 ), 0.9, 1.0) * df.params$led.max
+	y.labels <- format( sort( y.breaks / df.params$led.max, decreasing=F), nsmall=2, small.mark=",") 
 	
-	x.breaks = seq( 0, df.params$led.max, by=10000 )
-	x.labels = format( x.breaks, big.mark=" ") 
+	x.breaks <- seq( 0, df.params$led.max, by=10000 )
+	x.labels <- format( x.breaks, big.mark=" ") 
+	
+	df.batch$y <- df.pi.segment$y
+	df.batch$yend <- df.pi.segment$yend
 	
 	plot.theme <-
 		theme_bw() +
@@ -99,7 +104,7 @@ batch.lifetimes.predictions.plot <- function( df.extracted.for.batch )
 	p <- ggplot() + 
 		plot.theme +
 		geom_line( data=df.log, aes(x = x, y = y), linewidth=1.5, linetype="solid", color="darkgrey" ) + 
-		geom_segment( data=df.pi.segment, aes(x = x, xend=xend, y = y, yend=yend), inherit.aes = F, color="orange", linewidth=1.5, alpha=0.5 ) +
+		geom_segment( data=df.pi.segment, aes(x = x, xend=xend, y = y, yend=yend), inherit.aes = F, color="orange", linewidth=ifelse( df.nrow$w > 0, 1.5, 0), alpha=0.5 ) +
 		geom_rect( data=df.pi.rect, aes(xmin = xmin, xmax = xmax, ymin=ymin, ymax = ymax ), inherit.aes = F, color=NA, fill="orange", alpha=0.2 )
 	
 	if( df.nrow$w.all )
@@ -108,6 +113,12 @@ batch.lifetimes.predictions.plot <- function( df.extracted.for.batch )
 			geom_point( data=df.fit %>% filter( status == TRUE ), aes(x = time, y = sigma, group=tyyppi, color = tyyppi), alpha=0.75, size=6 )
 		p <- p + 
 			geom_point( data=df.fit %>% filter( status == FALSE ), aes(x = time, y = sigma, group=tyyppi, color = tyyppi), alpha=0.75, size=9, shape="circle open" )
+
+		p <- p +
+			#geom_text(data=df.fit %>% filter( status == FALSE ), aes(x = time, y = sigma, label = location), color= "grey50", vjust = -1, check_overlap = TRUE )
+			#geom_text_repel(data=df.fit %>% filter( status == FALSE ), aes(x = time, y = sigma, label = location), max.overlaps = 15, min.segment.length = 100, direction = "both", color= "grey50", vjust = -1, size = 3 )
+			geom_text_repel(data=df.fit %>% filter( status == FALSE & sigma <= df.params$led.max * 0.1 ), aes(x = time, y = sigma, label = location ), max.overlaps = 15, min.segment.length = 0, segment.size = 0.05, segment.color="gray50", direction = "x", ylim = c( df.params$led.max * 0.15, df.params$led.max ), hjust = "left", color= "grey50",  alpha=0.75, force = 2, size = 3 ) +
+			geom_text_repel(data=df.fit %>% filter( status == FALSE & sigma > df.params$led.max * 0.1 ), aes(x = time, y = sigma, label = location ), max.overlaps = 15, min.segment.length = 0, segment.size = 0.05, segment.color="gray50", direction = "y", xlim = c( df.pi.rect$xmax + 1000, df.params$led.max ), hjust = "left", color= "grey50",  alpha=0.75, force = 2, size = 3 )
 		
 		p <- p +
 			scale_fill_manual(values = c("pienloiste"="#FC4E07", "led"="#00AFBB"), breaks = c("pienloiste", "led"), labels = c("fluorescent", "led")) +
